@@ -1,6 +1,6 @@
 FROM lightninglabs/lnd:v0.18.4-beta
 
-COPY lnd.conf /root/.lnd/lnd.conf
+COPY lnd.conf /etc/lnd/lnd.conf
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 

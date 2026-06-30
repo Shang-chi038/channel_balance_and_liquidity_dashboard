@@ -4,6 +4,10 @@ set -e
 LND_DIR=/root/.lnd
 WALLET_PASSWORD="${WALLET_PASSWORD:-liquidDemo2024!}"
 
+# Always use the config baked into the image (not whatever is in the volume)
+mkdir -p $LND_DIR
+cp /etc/lnd/lnd.conf $LND_DIR/lnd.conf
+
 # Start LND in the background
 lnd &
 LND_PID=$!
