@@ -1,0 +1,2 @@
+Channel Balance & Liquidity Dashboard
+Connect to a Lightning node and build a dashboard showing all channels, their local/remote balance, capacity, and health (active/inactive, fees). Tests parsing node API responses (listchannels, channelbalance) and visualizing liquidity in a way that helps a node operator understand where they need more inbound vs. outbound capacity.

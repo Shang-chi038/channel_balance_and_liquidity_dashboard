@@ -1,0 +1,73 @@
+================================================================
+  CHANNEL BALANCE & LIQUIDITY DASHBOARD — TODO
+================================================================
+Last updated: 2026-06-29
+
+----------------------------------------------------------------
+DONE
+----------------------------------------------------------------
+[x] Core concept locked: capacity = fixed table, local = outbound
+    (your side / can send), remote = inbound (their side / can receive)
+[x] Frontend built (React, dark theme, signal-green = outbound)
+[x] Two screens: Overview + Channels
+[x] Liquidity bar (green/red split + 50/50 center tick) — signature element
+[x] Overview: total capacity / outbound / inbound / active count
+[x] Overview: node-wide split bar with % + needs-attention list
+[x] Channels: sortable table (imbalance / capacity / peer)
+[x] Channel rows show sats + outbound:inbound ratio
+[x] Click a channel -> detail panel (balances, fees, channel info)
+[x] Detail panel shows "actually sendable" (local minus reserve)
+[x] Health labels + balance score (1.0 = perfect 50/50)
+[x] Mock data shaped to match LND listchannels / channelbalance
+
+----------------------------------------------------------------
+LEFT TO DO  (in suggested order)
+----------------------------------------------------------------
+
+# 1. CONNECT TO A REAL NODE  <- biggest remaining piece
+[ ] Decide node implementation (LND assumed; CLN/Eclair optional)
+[ ] Stand up a node to test against (own node OR Polar regtest OR testnet)
+[ ] Get connection creds: node host:port, TLS cert, admin macaroon (LND)
+[ ] Build a small backend/proxy (node can't be called safely from browser)
+[ ] Backend endpoint: GET /channels  -> calls listchannels
+[ ] Backend endpoint: GET /balance   -> calls channelbalance
+[ ] Backend endpoint: GET /node/:pubkey -> getnodeinfo (for peer aliases)
+[ ] Map real response fields -> the 8 fields the UI already expects
+[ ] Replace MOCK_CHANNELS with a fetch() to the backend
+[ ] Loading + error + empty states (no node / no channels / node offline)
+
+# 2. ALIASES & FEE POLICY (accuracy fixes)
+[ ] Resolve peer pubkey -> human alias (getnodeinfo), cache it
+[ ] Pull live fee policy from getchaninfo (listchannels fees can be stale)
+[ ] Show both MY fee policy and PEER's fee policy in detail panel
+
+# 3. ACTIONS (currently stub buttons in detail panel)
+[ ] Edit fee   -> updatechanpolicy
+[ ] Rebalance  -> circular self-payment (out one channel, back another)
+[ ] Close      -> closechannel (with confirm dialog)
+[ ] Confirmation modals for anything that moves money / changes state
+
+# 4. POLISH
+[ ] Auto-refresh / manual refresh button (data goes stale fast)
+[ ] Responsive down to mobile
+[ ] Keyboard focus + reduced-motion respected
+[ ] Sort by ratio (most-imbalanced first) as its own option
+[ ] Optional: uptime / last-active, private vs public filter
+[ ] Optional: rebalance suggestion engine ("move X from chan A to chan B")
+
+----------------------------------------------------------------
+WHAT I NEED (to do the above)
+----------------------------------------------------------------
+- A Lightning node to test against. Easiest path: Polar (one-click
+  regtest LND nodes on your machine) — no real money, instant channels.
+- LND connection details: tls.cert + admin.macaroon + REST/gRPC host.
+- Decision: REST or gRPC for talking to LND (REST is simpler to start).
+- Backend runtime decision: Node/Express or Python/FastAPI (you know both).
+
+----------------------------------------------------------------
+OPEN QUESTIONS
+----------------------------------------------------------------
+- Single node only, or multi-node later (like RTL)?
+- Read-only dashboard, or do we actually want the action buttons live?
+- Self-hosted only, or eventually deployed/shared?
+================================================================
