@@ -4,11 +4,21 @@ import cors from 'cors';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { get as lndGet } from './lnd.js';
+import { mockChannels, mockBalance, mockAlias } from './mock.js';
+
+// 'mock' serves synthetic demo data (default, deploy-friendly); 'lnd' talks to a
+// real node. Same endpoints either way, so the frontend never changes.
+const DATA_SOURCE = process.env.DATA_SOURCE || 'mock';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const app = express();
 app.use(cors());
 app.use(express.json());
+
+// Lets the frontend know it's in demo mode so it can run actions optimistically.
+app.get('/api/config', (req, res) => {
+  res.json({ demo: DATA_SOURCE === 'mock' });
+});
 
 // LND uint64 chan_id -> human-readable SCID (blockxhashxoutput)
 function chanIdToScid(chanId) {
@@ -53,6 +63,9 @@ function mapChannel(ch, aliasCache) {
 
 // GET /api/channels — listchannels + inline alias resolution
 app.get('/api/channels', async (req, res) => {
+  if (DATA_SOURCE === 'mock') {
+    return res.json(mockChannels());
+  }
   try {
     const data = await lndGet('/v1/channels');
     const channels = data.channels || [];
@@ -80,6 +93,9 @@ app.get('/api/channels', async (req, res) => {
 
 // GET /api/balance — channelbalance (node-wide totals, cross-check vs. channel list)
 app.get('/api/balance', async (req, res) => {
+  if (DATA_SOURCE === 'mock') {
+    return res.json(mockBalance());
+  }
   try {
     const data = await lndGet('/v1/balance/channels');
     res.json({
@@ -94,6 +110,9 @@ app.get('/api/balance', async (req, res) => {
 
 // GET /api/node/:pubkey — getnodeinfo (alias lookup)
 app.get('/api/node/:pubkey', async (req, res) => {
+  if (DATA_SOURCE === 'mock') {
+    return res.json({ alias: mockAlias(req.params.pubkey) });
+  }
   try {
     const data = await lndGet(`/v1/graph/node/${req.params.pubkey}`);
     res.json({ alias: data?.node?.alias || null });
@@ -111,10 +130,14 @@ if (process.env.NODE_ENV === 'production') {
 
 const PORT = process.env.PORT || 3001;
 app.listen(PORT, () => {
-  const hasCredentials =
-    process.env.LND_MACAROON_PATH || process.env.LND_MACAROON_HEX;
   console.log(`API server: http://localhost:${PORT}`);
-  console.log(
-    `LND: ${process.env.LND_HOST || 'localhost'}:${process.env.LND_PORT || '8080'}${hasCredentials ? '' : '  ⚠  no macaroon set — requests will fail'}`
-  );
+  if (DATA_SOURCE === 'mock') {
+    console.log('Data source: mock — serving synthetic demo channels');
+  } else {
+    const hasCredentials =
+      process.env.LND_MACAROON_PATH || process.env.LND_MACAROON_HEX;
+    console.log(
+      `Data source: lnd — ${process.env.LND_HOST || 'localhost'}:${process.env.LND_PORT || '8080'}${hasCredentials ? '' : '  ⚠  no macaroon set — requests will fail'}`
+    );
+  }
 });
